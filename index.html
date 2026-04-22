@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Day">
+<title>My Daily Timetable</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.15);
+    --text: #f0ede8;
+    --text-muted: #888880;
+    --text-faint: #444440;
+    --accent: #c8f060;
+    --accent-dim: rgba(200,240,96,0.12);
+    --accent-text: #0f0f0f;
+    --gold: #f0c040;
+    --gold-dim: rgba(240,192,64,0.12);
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+  }
+  .app { max-width: 480px; margin: 0 auto; padding: 0 16px 80px; }
+
+  .header { padding: 52px 0 20px; display: flex; align-items: flex-start; justify-content: space-between; }
+  .header-left .day-name { font-family: var(--mono); font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
+  .header-left .full-date { font-size: 22px; font-weight: 300; color: var(--text); letter-spacing: -0.3px; }
+  .date-nav { display: flex; align-items: center; gap: 2px; margin-top: 6px; }
+  .nav-btn { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); font-size: 16px; }
+  .nav-btn:active { background: var(--surface2); color: var(--text); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+
+  .level-banner {
+    background: var(--gold-dim);
+    border: 0.5px solid rgba(240,192,64,0.25);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .level-left { display: flex; align-items: center; gap: 10px; }
+  .level-icon { font-size: 22px; }
+  .level-name { font-size: 13px; font-weight: 500; color: var(--gold); }
+  .level-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .xp-track { height: 3px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 5px; width: 80px; }
+  .xp-fill { height: 100%; background: var(--gold); border-radius: 99px; transition: width 0.4s; }
+  .level-pts { font-family: var(--mono); font-size: 18px; font-weight: 500; color: var(--gold); text-align: right; }
+  .level-pts span { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+  .pts-next { font-size: 11px; color: var(--text-muted); margin-top: 2px; text-align: right; }
+
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface);
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 10px 18px;
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+    opacity: 0;
+    z-index: 999;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 20px; }
+  .day-cell { text-align: center; padding: 7px 2px 6px; border-radius: var(--radius-sm); border: 0.5px solid var(--border); background: var(--surface); cursor: pointer; }
+  .day-cell.active { border-color: var(--accent); background: var(--accent-dim); }
+  .dc-name { font-family: var(--mono); font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .dc-num { font-size: 13px; font-weight: 500; color: var(--text); }
+  .day-cell.active .dc-name, .day-cell.active .dc-num { color: var(--accent); }
+  .dc-dot { width: 4px; height: 4px; border-radius: 50%; margin: 4px auto 0; }
+
+  .progress-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .progress-track { flex: 1; height: 2px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.4s cubic-bezier(0.4,0,0.2,1); }
+  .progress-pct { font-family: var(--mono); font-size: 11px; color: var(--text-muted); min-width: 32px; text-align: right; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+  .stat { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 10px; }
+  .stat-label { font-family: var(--mono); font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 5px; }
+  .stat-value { font-size: 17px; font-weight: 500; color: var(--text); line-height: 1; }
+
+  .ntfy-banner { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ntfy-text { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .ntfy-text strong { color: var(--text); font-weight: 500; }
+  .ntfy-btn { background: var(--accent); color: var(--accent-text); border: none; border-radius: var(--radius-sm); padding: 8px 14px; font-family: var(--sans); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  .ntfy-btn:active { opacity: 0.85; }
+  .ntfy-banner.hidden { display: none; }
+
+  .section-label { font-family: var(--mono); font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.12em; padding: 18px 0 8px; border-bottom: 0.5px solid var(--border); }
+
+  .habit-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 0.5px solid var(--border); cursor: pointer; -webkit-user-select: none; user-select: none; }
+  .habit-row:active { opacity: 0.7; }
+  .time-col { width: 68px; flex-shrink: 0; }
+  .time-start { font-family: var(--mono); font-size: 12px; color: var(--text-muted); display: block; line-height: 1.2; }
+  .time-end { font-family: var(--mono); font-size: 10px; color: var(--text-faint); display: block; margin-top: 1px; }
+  .icon-col { width: 32px; height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); font-size: 15px; transition: background 0.2s, border-color 0.2s; }
+  .info-col { flex: 1; min-width: 0; }
+  .h-name { font-size: 14px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color 0.2s; }
+  .h-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .pts-badge { font-family: var(--mono); font-size: 10px; color: var(--gold); background: var(--gold-dim); border-radius: 4px; padding: 2px 5px; white-space: nowrap; flex-shrink: 0; }
+  .check-col { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; border: 1.5px solid var(--border-strong); display: flex; align-items: center; justify-content: center; transition: background 0.2s, border-color 0.2s; }
+  .check-col svg { display: none; }
+  .habit-row.done .check-col { background: var(--accent); border-color: var(--accent); }
+  .habit-row.done .check-col svg { display: block; }
+  .habit-row.done .h-name { color: var(--text-muted); }
+  .habit-row.done .icon-col { background: var(--accent-dim); border-color: rgba(200,240,96,0.2); }
+  .habit-row.done .pts-badge { opacity: 0.35; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="day-name" id="day-name"></div>
+      <div class="full-date" id="full-date"></div>
+    </div>
+    <div class="date-nav">
+      <button class="nav-btn" id="btn-prev" onclick="changeDay(-1)">&#8249;</button>
+      <button class="nav-btn" id="btn-next" onclick="changeDay(1)" disabled>&#8250;</button>
+    </div>
+  </div>
+
+  <div class="level-banner">
+    <div class="level-left">
+      <div class="level-icon" id="level-icon">🌱</div>
+      <div>
+        <div class="level-name" id="level-name">Beginner</div>
+        <div class="level-sub" id="level-sub">Just getting started</div>
+        <div class="xp-track"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="level-pts" id="total-pts">0 <span>pts</span></div>
+      <div class="pts-next" id="pts-next">500 to next</div>
+    </div>
+  </div>
+
+  <div class="week-strip" id="week-strip"></div>
+
+  <div class="progress-row">
+    <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="progress-pct" id="prog-pct">0%</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Done</div><div class="stat-value" id="s-done">0/0</div></div>
+    <div class="stat"><div class="stat-label">Streak</div><div class="stat-value" id="s-streak">0d</div></div>
+    <div class="stat"><div class="stat-label">Today</div><div class="stat-value" id="s-pct">0%</div></div>
+    <div class="stat"><div class="stat-label">Mult.</div><div class="stat-value" id="s-mult">x1</div></div>
+  </div>
+
+  <div class="ntfy-banner" id="ntfy-banner">
+    <div class="ntfy-text">Install <strong>ntfy app</strong>, subscribe to topic <strong>"Get Better"</strong>, then tap Activate</div>
+    <button class="ntfy-btn" onclick="activateNtfy()">Activate</button>
+  </div>
+
+  <div id="habit-list"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const NTFY_TOPIC = 'Get Better';
+const NTFY_URL = 'https://ntfy.sh/' + encodeURIComponent(NTFY_TOPIC);
+
+const SECTIONS = [
+  { type: 'section', label: 'Morning' },
+  { type: 'habit', time: '7:30 AM',  timeEnd: '',           id: 'wake',      icon: '☀️',  name: 'Wake up',             sub: 'No snooze',                 pts: 10 },
+  { type: 'habit', time: '7:35 AM',  timeEnd: '',           id: 'water',     icon: '💧',  name: 'Drink water',          sub: '500ml first thing',         pts: 10 },
+  { type: 'habit', time: '7:40 AM',  timeEnd: '',           id: 'make_bed',  icon: '🛏️',  name: 'Make the bed',         sub: '2 minutes',                 pts: 10 },
+  { type: 'habit', time: '8:00 AM',  timeEnd: '',           id: 'breakfast', icon: '🍳',  name: 'Eat breakfast',        sub: 'No skipping',               pts: 10 },
+  { type: 'section', label: 'Creative' },
+  { type: 'habit', time: '8:30 AM',  timeEnd: '10:00 AM',  id: 'draw',      icon: '✏️',  name: 'Daily drawing',        sub: '1 hr 30 min',               pts: 30 },
+  { type: 'section', label: 'Learning' },
+  { type: 'habit', time: '10:00 AM', timeEnd: '11:30 AM',  id: 'learn',     icon: '🧠',  name: 'Learn something new',  sub: '1 hr 30 min',               pts: 30 },
+  { type: 'section', label: 'Body' },
+  { type: 'habit', time: '11:30 AM', timeEnd: '12:00 PM',  id: 'exercise',  icon: '🏃',  name: 'Exercise',             sub: '30 min minimum',            pts: 20 },
+  { type: 'habit', time: '12:00 PM', timeEnd: '',           id: 'stretch',   icon: '🧘',  name: 'Stretch',              sub: '10 min',                    pts: 10 },
+  { type: 'habit', time: '',         timeEnd: '',           id: 'steps',     icon: '👟',  name: '8,000 steps',          sub: 'Walk or active commute',    pts: 20 },
+  { type: 'section', label: 'Chores' },
+  { type: 'habit', time: '12:30 PM', timeEnd: '',           id: 'dishes',    icon: '🍽️',  name: 'Do the dishes',        sub: 'After meals, same day',     pts: 10 },
+  { type: 'section', label: 'Evening' },
+  { type: 'habit', time: '9:00 PM',  timeEnd: '',           id: 'no_screen', icon: '📵',  name: 'No screens',           sub: '1 hour before sleep',       pts: 20 },
+  { type: 'habit', time: '9:00 PM',  timeEnd: '',           id: 'read',      icon: '📖',  name: 'Read',                 sub: '20 min minimum',            pts: 20 },
+  { type: 'habit', time: '9:30 PM',  timeEnd: '',           id: 'plan',      icon: '📋',  name: 'Plan tomorrow',        sub: '3 priorities written down', pts: 15 },
+  { type: 'habit', time: '10:30 PM', timeEnd: '',           id: 'sleep',     icon: '🌙',  name: 'Sleep',                sub: 'Consistent bedtime',        pts: 15 },
+];
+
+const NTFY_SCHEDULE = [
+  { time: [7,30],  title: '☀️ Wake up',          body: 'Start your day. No snooze.' },
+  { time: [8,0],   title: '🍳 Breakfast time',    body: 'Fuel up. No skipping.' },
+  { time: [8,30],  title: '✏️ Drawing session',   body: '1 hr 30 min block starting now.' },
+  { time: [10,0],  title: '🧠 Learning block',    body: '1 hr 30 min. Book, course, or article.' },
+  { time: [11,30], title: '🏃 Exercise',           body: '30 min minimum. Get moving.' },
+  { time: [12,0],  title: '🧘 Stretch',            body: '10 minutes. Do not skip.' },
+  { time: [12,30], title: '🍽️ Do the dishes',     body: 'Keep the space clean.' },
+  { time: [21,0],  title: '📵 No screens + Read', body: 'Wind down. Pick up your book.' },
+  { time: [21,30], title: '📋 Plan tomorrow',      body: 'Write your 3 priorities now.' },
+  { time: [22,30], title: '🌙 Sleep',              body: 'Lights out. Consistent bedtime.' },
+];
+
+const LEVELS = [
+  { name: 'Beginner',    icon: '🌱', min: 0,    max: 500,  sub: 'Just getting started' },
+  { name: 'Builder',     icon: '🔨', min: 500,  max: 1500, sub: 'Building the habit' },
+  { name: 'Consistent',  icon: '⚡', min: 1500, max: 3500, sub: 'Showing up daily' },
+  { name: 'Disciplined', icon: '🎯', min: 3500, max: 7000, sub: 'Locked in' },
+  { name: 'Master',      icon: '👑', min: 7000, max: 99999, sub: 'Elite level' },
+];
+
+const PERFECT_BONUS = 50;
+const ALL_HABITS = SECTIONS.filter(s => s.type === 'habit');
+const ALL_IDS = ALL_HABITS.map(s => s.id);
+
+const today = new Date();
+let currentOffset = 0;
+let ntfyActive = false;
+
+function dayKey(offset) {
+  const d = new Date(today);
+  d.setDate(d.getDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+function load() { try { return JSON.parse(localStorage.getItem('timetable_v2') || '{}'); } catch { return {}; } }
+function save(data) { try { localStorage.setItem('timetable_v2', JSON.stringify(data)); } catch {} }
+function getDone(offset) { return new Set(load()[dayKey(offset)] || []); }
+
+function getStreak() {
+  const data = load();
+  let s = 0;
+  for (let i = -1; i >= -365; i--) {
+    if ((data[dayKey(i)] || []).length === ALL_IDS.length) s++;
+    else break;
+  }
+  return s;
+}
+
+function getMult(streak) {
+  if (streak >= 30) return 2.0;
+  if (streak >= 14) return 1.75;
+  if (streak >= 7)  return 1.5;
+  if (streak >= 3)  return 1.25;
+  return 1.0;
+}
+
+function calcTotalPts() {
+  const data = load();
+  let total = 0;
+  Object.entries(data).sort().forEach(([, arr], idx) => {
+    const done = new Set(arr);
+    let dp = 0;
+    ALL_HABITS.forEach(h => { if (done.has(h.id)) dp += h.pts; });
+    if (arr.length === ALL_IDS.length) dp += PERFECT_BONUS;
+    total += Math.round(dp * getMult(idx));
+  });
+  return total;
+}
+
+function getLevel(pts) {
+  for (let i = LEVELS.length - 1; i >= 0; i--) {
+    if (pts >= LEVELS[i].min) return { level: LEVELS[i], idx: i };
+  }
+  return { level: LEVELS[0], idx: 0 };
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function toggleHabit(id) {
+  const data = load();
+  const key = dayKey(currentOffset);
+  const set = new Set(data[key] || []);
+  const checking = !set.has(id);
+  if (checking) set.add(id); else set.delete(id);
+  data[key] = [...set];
+  save(data);
+  if (checking) {
+    const habit = ALL_HABITS.find(h => h.id === id);
+    const streak = getStreak();
+    const mult = getMult(streak);
+    const earned = Math.round(habit.pts * mult);
+    const perfect = set.size === ALL_IDS.length;
+    showToast(perfect
+      ? '+' + earned + ' pts + ' + PERFECT_BONUS + ' perfect day bonus!'
+      : '+' + earned + ' pts' + (mult > 1 ? ' (x' + mult + ' streak)' : ''));
+  }
+  render();
+}
+
+function changeDay(dir) {
+  const next = currentOffset + dir;
+  if (next > 0) return;
+  currentOffset = next;
+  document.getElementById('btn-next').disabled = currentOffset >= 0;
+  render();
+}
+
+function jumpTo(offset) {
+  if (offset > 0) return;
+  currentOffset = offset;
+  document.getElementById('btn-next').disabled = currentOffset >= 0;
+  render();
+}
+
+function render() {
+  const d = new Date(today);
+  d.setDate(d.getDate() + currentOffset);
+  const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  document.getElementById('day-name').textContent = currentOffset === 0 ? 'Today' : dayNames[d.getDay()];
+  document.getElementById('full-date').textContent = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  const data = load();
+  const dayAbbr = ['S','M','T','W','T','F','S'];
+  let strip = '';
+  for (let i = -3; i <= 3; i++) {
+    const dd = new Date(today); dd.setDate(dd.getDate() + i);
+    const arr = data[dayKey(i)] || [];
+    const pct = arr.length / ALL_IDS.length;
+    const dc = pct >= 0.8 ? '#c8f060' : pct >= 0.4 ? '#f0b840' : pct > 0 ? '#f06050' : 'transparent';
+    strip += `<div class="day-cell${i === currentOffset ? ' active' : ''}" onclick="jumpTo(${i})">
+      <div class="dc-name">${dayAbbr[dd.getDay()]}</div>
+      <div class="dc-num">${dd.getDate()}</div>
+      <div class="dc-dot" style="background:${dc}"></div>
+    </div>`;
+  }
+  document.getElementById('week-strip').innerHTML = strip;
+
+  const done = getDone(currentOffset);
+  const pct = Math.round((done.size / ALL_IDS.length) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('s-done').textContent = done.size + '/' + ALL_IDS.length;
+
+  const streak = getStreak();
+  const mult = getMult(streak);
+  document.getElementById('s-streak').textContent = streak + 'd';
+  document.getElementById('s-pct').textContent = pct + '%';
+  document.getElementById('s-mult').textContent = 'x' + mult;
+
+  const totalPts = calcTotalPts();
+  const { level, idx } = getLevel(totalPts);
+  const next = LEVELS[idx + 1];
+  const xpPct = next ? Math.round(((totalPts - level.min) / (next.min - level.min)) * 100) : 100;
+  document.getElementById('level-icon').textContent = level.icon;
+  document.getElementById('level-name').textContent = level.name;
+  document.getElementById('level-sub').textContent = level.sub;
+  document.getElementById('total-pts').innerHTML = totalPts.toLocaleString() + ' <span>pts</span>';
+  document.getElementById('xp-fill').style.width = xpPct + '%';
+  document.getElementById('pts-next').textContent = next ? (next.min - totalPts).toLocaleString() + ' to next level' : 'Max level reached';
+
+  let html = '';
+  SECTIONS.forEach(s => {
+    if (s.type === 'section') {
+      html += `<div class="section-label">${s.label}</div>`;
+    } else {
+      const isDone = done.has(s.id);
+      const earnedPts = Math.round(s.pts * mult);
+      html += `<div class="habit-row${isDone ? ' done' : ''}" onclick="toggleHabit('${s.id}')">
+        <div class="time-col">
+          <span class="time-start">${s.time}</span>
+          ${s.timeEnd ? `<span class="time-end">– ${s.timeEnd}</span>` : ''}
+        </div>
+        <div class="icon-col">${s.icon}</div>
+        <div class="info-col">
+          <div class="h-name">${s.name}</div>
+          <div class="h-sub">${s.sub}</div>
+        </div>
+        <div class="pts-badge">+${earnedPts}</div>
+        <div class="check-col">
+          <svg width="12" height="10" viewBox="0 0 12 10" fill="none">
+            <path d="M1 5L4.5 8.5L11 1" stroke="#0f0f0f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>`;
+    }
+  });
+  document.getElementById('habit-list').innerHTML = html;
+}
+
+async function sendNtfy(title, body) {
+  try {
+    await fetch(NTFY_URL, {
+      method: 'POST',
+      headers: { 'Title': title, 'Priority': 'default', 'Content-Type': 'text/plain' },
+      body: body
+    });
+  } catch (e) {}
+}
+
+function scheduleNtfy() {
+  if (!ntfyActive) return;
+  NTFY_SCHEDULE.forEach(n => {
+    const now = new Date();
+    const fire = new Date();
+    fire.setHours(n.time[0], n.time[1], 0, 0);
+    const delay = fire - now;
+    if (delay > 0 && delay < 86400000) {
+      setTimeout(async () => {
+        await sendNtfy(n.title, n.body);
+      }, delay);
+    }
+  });
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  setTimeout(scheduleNtfy, midnight - now);
+}
+
+async function activateNtfy() {
+  await sendNtfy('Get Better active', 'Daily reminders are on. You will get notified for each habit block.');
+  ntfyActive = true;
+  try { localStorage.setItem('ntfy_active', '1'); } catch {}
+  document.getElementById('ntfy-banner').classList.add('hidden');
+  showToast('Reminders active via ntfy');
+  scheduleNtfy();
+}
+
+try { ntfyActive = localStorage.getItem('ntfy_active') === '1'; } catch {}
+if (ntfyActive) {
+  document.getElementById('ntfy-banner').classList.add('hidden');
+  scheduleNtfy();
+}
+
+render();
+const now2 = new Date();
+const ms = new Date(now2.getFullYear(), now2.getMonth(), now2.getDate() + 1) - now2;
+setTimeout(() => { render(); setInterval(render, 86400000); }, ms);
+</script>
+</body>
+</html>
