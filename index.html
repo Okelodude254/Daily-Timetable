@@ -178,7 +178,7 @@
   </div>
 
   <div class="ntfy-banner" id="ntfy-banner">
-    <div class="ntfy-text">Install <strong>ntfy app</strong>, subscribe to topic <strong>"Get Better"</strong>, then tap Activate</div>
+    <div class="ntfy-text">Install <strong>ntfy app</strong>, subscribe to topic <strong>"GetBetter"</strong>, then tap Activate</div>
     <button class="ntfy-btn" onclick="activateNtfy()">Activate</button>
   </div>
 
@@ -188,7 +188,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const NTFY_TOPIC = 'Get Better';
+const NTFY_TOPIC = 'GetBetter';
 const NTFY_URL = 'https://ntfy.sh/' + encodeURIComponent(NTFY_TOPIC);
 
 const SECTIONS = [
@@ -437,7 +437,7 @@ function scheduleNtfy() {
 }
 
 async function activateNtfy() {
-  await sendNtfy('Get Better active', 'Daily reminders are on. You will get notified for each habit block.');
+  await sendNtfy('GetBetter active', 'Daily reminders are on. You will get notified for each habit block.');
   ntfyActive = true;
   try { localStorage.setItem('ntfy_active', '1'); } catch {}
   document.getElementById('ntfy-banner').classList.add('hidden');
